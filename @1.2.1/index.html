@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>&lrm;</title>
+<link rel="icon" id="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #dbe4ff; font: 16px/1.5 system-ui, sans-serif; }
+  /* 1. Nothing but black until the first click or key press. */
+  #cover { position: fixed; inset: 0; z-index: 3; background: #000; border: 0; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default; outline: 0; }
+  /* 2. The launcher. */
+  #launcher { position: fixed; inset: 0; z-index: 2; overflow: auto; background: radial-gradient(1200px 700px at 50% -10%, #12224a, #03060e 60%); }
+  #launcher .wrap { max-width: 880px; margin: 0 auto; padding: 9vh 16px 48px; }
+  #launcher h1 { margin: 0 0 4px; font-size: 34px; color: #fff; }
+  #launcher p.lead { margin: 0 0 28px; color: #9fb0d8; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .tile { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 18px; border-radius: 16px; border: 1px solid #ffffff22; background: #ffffff0d; color: inherit; font: inherit; cursor: pointer; }
+  .tile:hover, .tile:focus-visible { background: #ffffff1a; border-color: #7db0ff; outline: 0; }
+  .tile .kind { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7db0ff; }
+  .tile .name { font-size: 20px; font-weight: 700; color: #fff; }
+  .tile .text { color: #b9c6e6; font-size: 14px; flex: 1; }
+  .tile .go { align-self: flex-start; margin-top: 6px; padding: 7px 14px; border-radius: 999px; background: #1d6cff; color: #fff; font-weight: 600; font-size: 14px; }
+  #launcher .tip { margin-top: 26px; color: #7f8db3; font-size: 13px; }
+  /* 3. The app, full window. */
+  iframe { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; background: #03060e; }
+  #msg { position: fixed; inset: 0; z-index: 4; display: none; place-items: center; padding: 24px; text-align: center; background: #03060e; }
+  #msg a { color: #7db0ff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<!-- BYTE launcher. Black until clicked, then a list of apps; each app runs on BYTE's own server and is shown in a frame.
+     To point it at another BYTE address, change BYTE_SITE below and publish a new version. -->
+<button id="cover" type="button" aria-label="Open"></button>
+<div id="launcher" hidden><div class="wrap">
+  <h1>BYTE launcher</h1>
+  <p class="lead">Pick what to open.</p>
+  <div class="grid" id="apps"></div>
+  <p class="tip">To open another app, use your browser's Back button, then click the black page.</p>
+</div></div>
+<div id="msg"><p>That did not load here.<br><a id="direct" rel="noopener">Open it directly</a></p></div>
+<script>
+  var BYTE_SITE = 'https://apps.handytechhelper.com';
+  var APPS = [
+    { id: 'byte', kind: 'Web browser', name: 'BYTE', text: 'A browser inside this page, with tabs, bookmarks and themes.', go: 'Open BYTE', url: BYTE_SITE + '/browse' },
+    { id: 'games', kind: 'Play', name: 'Games', text: 'Pick a game and play it right here. Nothing to install.', go: 'Open Games', url: BYTE_SITE + '/browse?url=' + encodeURIComponent('byte://games') },
+    { id: 'sounds', kind: 'Fun', name: 'Soundboard', text: 'Thousands of sound buttons. Search and tap to play.', go: 'Open Soundboard', url: BYTE_SITE + '/browse?url=' + encodeURIComponent('byte://soundboard') },
+    { id: 'tools', kind: 'Tools website', name: 'HandyTechHelper Tools', text: '80+ free tools for images, PDFs, text and code. Opens in a new tab.', go: 'Open', url: 'https://handytechhelper.com/', tab: true }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = null, timer = 0;
+
+  function closeApp() {
+    clearTimeout(timer);
+    if (frame) { frame.remove(); frame = null; }
+    $('msg').style.display = 'none';
+    $('launcher').hidden = false;
+  }
+  function openApp(app) {
+    if (app.tab) { window.open(app.url, '_blank', 'noopener'); return; }
+    closeApp();
+    var f = frame = document.createElement('iframe');
+    f.allow = 'fullscreen; autoplay; clipboard-read; clipboard-write; gamepad; encrypted-media; picture-in-picture';
+    f.allowFullscreen = true;
+    f.title = app.name;
+    f.src = app.url;
+    document.body.appendChild(f);
+    $('launcher').hidden = true;
+    $('direct').href = app.url;
+    // If nothing has arrived after a while (BYTE is down or blocked on this network), say so.
+    var loaded = false;
+    f.addEventListener('load', function () { loaded = true; });
+    timer = setTimeout(function () { if (!loaded && frame === f) $('msg').style.display = 'grid'; }, 15000);
+    try { history.pushState({ app: app.id }, ''); } catch (e) {}
+  }
+  // The browser's Back button leaves the app; the page goes black again until the next click.
+  addEventListener('popstate', function () { if (frame) { closeApp(); cover(); } });
+
+  APPS.forEach(function (app) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.dataset.app = app.id;
+    [['kind', app.kind], ['name', app.name], ['text', app.text], ['go', app.go]].forEach(function (p) {
+      var s = document.createElement('span'); s.className = p[0]; s.textContent = p[1]; b.appendChild(s);
+    });
+    b.addEventListener('click', function () { openApp(app); });
+    $('apps').appendChild(b);
+  });
+
+  // While black, the tab has no name and no icon either.
+  var ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6cff'/%3E%3Ctext x='16' y='23' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3EB%3C/text%3E%3C/svg%3E", BLANK = $('icon').href;
+  function cover() { $('cover').hidden = false; $('launcher').hidden = true; document.title = '\u200e'; $('icon').href = BLANK; }
+  function uncover() {
+    if ($('cover').hidden) return;
+    $('cover').hidden = true;
+    $('launcher').hidden = false;
+    document.title = 'BYTE'; $('icon').href = ICON;
+    // Came in on a link to one website (…?url=…): after the click, open BYTE straight on it.
+    if (want) { var u = want; want = ''; try { history.replaceState(null, '', location.pathname); } catch (e) {} openApp({ id: 'byte', name: 'BYTE', url: BYTE_SITE + '/browse?url=' + encodeURIComponent(u) }); }
+  }
+  var want = ''; try { want = new URLSearchParams(location.search).get('url') || ''; } catch (e) {}
+  $('cover').addEventListener('click', uncover);
+  addEventListener('keydown', uncover);
+</script>
+</body>
+</html>

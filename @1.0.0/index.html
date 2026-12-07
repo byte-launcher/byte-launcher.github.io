@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BYTE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6cff'/%3E%3Ctext x='16' y='23' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3EB%3C/text%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; background: #03060e; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #msg { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; color: #dbe4ff; font: 16px/1.5 system-ui, sans-serif; }
+  #msg a { color: #7db0ff; }
+</style>
+</head>
+<body>
+<!-- BYTE launcher. This page only shows BYTE, which runs on BYTE's own server, in a frame.
+     To point it at another BYTE address, change BYTE_URL below and publish a new version. -->
+<div id="msg"><p>BYTE did not load here.<br><a id="direct" rel="noopener">Open BYTE directly</a></p></div>
+<script>
+  var BYTE_URL = 'https://apps.handytechhelper.com/browse';
+  var f = document.createElement('iframe');
+  f.allow = 'fullscreen; autoplay; clipboard-read; clipboard-write; gamepad; encrypted-media; picture-in-picture';
+  f.allowFullscreen = true;
+  f.title = 'BYTE';
+  f.src = BYTE_URL;
+  document.body.appendChild(f);
+  document.getElementById('direct').href = BYTE_URL;
+  // If nothing has arrived after a while (BYTE is down or blocked on this network), say so.
+  var loaded = false;
+  f.addEventListener('load', function () { loaded = true; });
+  setTimeout(function () { if (!loaded) document.getElementById('msg').style.display = 'grid'; }, 15000);
+</script>
+</body>
+</html>

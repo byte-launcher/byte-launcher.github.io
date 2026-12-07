@@ -1,0 +1,8 @@
+{
+  "name": "byteontop.github.io",
+  "version": "0.0.0",
+  "description": "Launcher page for BYTE",
+  "main": "index.html",
+  "files": ["index.html"],
+  "license": "UNLICENSED"
+}
